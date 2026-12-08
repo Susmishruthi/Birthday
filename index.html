@@ -57,6 +57,12 @@
   <div id="msg" role="status"></div>
 </section>
 
+<section id="s4a">
+  <h1 data-a="zoom">
+    Scroll down for many more surprising wishes!
+  </h1>
+</section>
+
 <section id="s5" style="padding:0;gap:0">
   <div class="rail" id="rail" data-a="up" style="--d:.4s"></div>
   <button class="arr" id="pv" aria-label="Previous video">‹</button>
@@ -72,6 +78,14 @@
 </section>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script>
+  (function () {
+    emailjs.init({
+      publicKey: "lrInk6HwyUW86BdeK",
+    });
+  })();
+</script>
 <script src="script.js"></script>
 </body>
 </html>
