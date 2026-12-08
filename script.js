@@ -42,15 +42,64 @@ secs.forEach(function(s){io.observe(s)});
 m.addEventListener("scroll",function(){$("bar").style.width=(m.scrollTop/(m.scrollHeight-m.clientHeight)*100)+"%"});
 $("next").onclick=function(){secs[3].scrollIntoView({behavior:"smooth"})};
 $("date").min=new Date().toISOString().split("T")[0];
-$("send").onclick=function(){
-  var w=$("wish").value.trim(),d=$("date").value,t=$("time").value;
-  if(!w||!d||!t){$("msg").textContent="Please add your wish, a date and a time first.";return;}
-  var body="Birthday wish from "+NAME+":\n\nWish: "+w+"\nDate: "+d+"\nTime: "+t;
-  var a=document.createElement("a");
-  a.href="mailto:"+EMAIL+"?subject="+encodeURIComponent(NAME+"’s birthday wish")+"&body="+encodeURIComponent(body);
-  a.target="_top";document.body.appendChild(a);a.click();a.remove();
-  $("msg").textContent="Your email app should open. Just press send! 💛";
-  setTimeout(function(){secs[4].scrollIntoView({behavior:"smooth"})},1800);
+// =======================================
+// GOOGLE APPS SCRIPT WEB APP URL
+// =======================================
+
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxZvY0opm9xNWOPuZfOLIyYuHz7R8byk7TD4hYu625TPtK2MkeFFA3jZ5XlAiyEI_CwXg/exec";
+
+$("send").onclick = async function () {
+
+  var w = $("wish").value.trim();
+  var d = $("date").value;
+  var t = $("time").value;
+
+  if (!w || !d || !t) {
+    $("msg").textContent =
+      "Please add your wish, a date and a time first.";
+    return;
+  }
+
+  $("msg").textContent = "Sending your wish... 💌";
+
+  try {
+
+    await fetch(SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        name: NAME,
+        wish: w,
+        date: d,
+        time: t,
+        submittedAt: new Date().toLocaleString()
+      })
+    });
+
+    $("msg").textContent =
+      "Your wish has been sent successfully 💛";
+
+    $("wish").value = "";
+    $("date").value = "";
+    $("time").value = "";
+
+    setTimeout(function () {
+      secs[4].scrollIntoView({
+        behavior: "smooth"
+      });
+    }, 1800);
+
+  } catch (err) {
+
+    console.error(err);
+
+    $("msg").textContent =
+      "Unable to send your wish. Please try again.";
+
+  }
 };
 
 // ---- Video wishes: 9 videos, autoplay in order ----
