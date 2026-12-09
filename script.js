@@ -124,31 +124,6 @@ function hero(on) {
 }
 
 // =======================================
-// VIDEO VARIABLES
-// Declared before IntersectionObserver
-// =======================================
-
-
-function next(i) {
-
-  var j = findAvailable(i + 1, 1);
-
-  if(j !== -1) {
-
-    goTo(j);
-
-  } else {
-
-    // Final video finished: move to birthday finale
-    $("s6").scrollIntoView({
-      behavior: "smooth"
-    });
-
-  }
-
-}
-
-// =======================================
 // MAIN SECTION OBSERVER
 // =======================================
 
@@ -273,321 +248,148 @@ $("send").onclick = function() {
 
 
 // =======================================
-// VIDEO WISHES - DYNAMIC VIDEO COUNT
+// VIDEO WISHES: any number of videos
+// Files: videos/Bday Video1.mp4, Bday Video2.mp4, ... (no limit)
 // =======================================
-
-var cards = [];
-var vids = [];
-var cur = 0;
-var auto = false;
-var inview = false;
+var VIDEO_PREFIX = "videos/Bday Video";
+var VIDEO_EXT = ".mp4";
+var MAX_GAP = 3;   // stop looking after this many missing numbers in a row
+var NAMES = [];    // optional: ["Anil","Priya"] shows "From ..." on video 1, 2, ...
 
 var rail = $("rail");
+var cards = [], vids = [];
+var cur = 0, inview = false, probing = true;
+var after = $("s5").nextElementSibling;   // the slide that comes after the videos
 
-// Find next available video in either direction
-function findAvailable(start, direction) {
-
-  var j = start;
-
-  while(j >= 0 && j < vids.length) {
-
-    var v = vids[j];
-
-    if(v && !v.failed) {
-      return j;
-    }
-
-    j += direction;
-  }
-
-  return -1;
-
-}
-// Create all video slides dynamically
-VIDEOS.forEach(function(f, i) {
-
-  var c = document.createElement("div");
-  c.className = "slot";
-
-  var v = document.createElement("video");
-
-  v.controls = true;
-  v.playsInline = true;
-  v.preload = i === 0 ? "auto" : "metadata";
-  v.src = encodeURI(f);
-
-  var cap = document.createElement("div");
-  cap.className = "cap";
-  cap.textContent = NAMES[i] ? "From " + NAMES[i] : "";
-
-  c.appendChild(v);
-  c.appendChild(cap);
-
-  rail.appendChild(c);
-
-  cards.push(c);
-  vids.push(v);
-
-  // Handle unavailable videos
-  v.onerror = function() {
-    v.failed = true;
-    v.style.display = "none";
-    
-    c.insertAdjacentHTML(
-      "beforeend",
-      "<div>🎥 Wish #" + (i + 1) + " coming soon</div>"
-    );
-    // If this was the current video, skip to the next available one
-    if(inview && cur === i) {
-      next(i);
-    }
-  };
-  // Automatically play the next available video
-  v.onended = function() {
-    if(inview) {
-      next(i);
-    }
-  };
-});
-
-// Handle an empty video list
-if(vids.length === 0) {
-
-  rail.textContent = "🎥 Birthday wishes coming soon!";
-
+function goAfter() {
+  if(after) after.scrollIntoView({behavior:"smooth"});
 }
 
-// =======================================
-// PAUSE VIDEO
-// =======================================
+// Show arrows and the "slide left" note only when there is more than one video
+function updateUI() {
+  var many = vids.length > 1;
+  ["pv","nx"].forEach(function(id) { $(id).style.display = many ? "" : "none"; });
+  var n = document.querySelector("#s5 .note");
+  if(n) n.style.display = many ? "" : "none";
+}
 
 function pauseV(i) {
-
   var v = vids[i];
-
-  if(v && !v.paused) {
-    v.sys = true;
-    v.pause();
-  }
-
+  if(v && !v.paused) v.pause();
 }
-
-// =======================================
-// PLAY VIDEO
-// =======================================
 
 function play(i) {
-
   var v = vids[i];
-
-  if(!v || v.failed) return;
-
+  if(!v) return;
   var p = v.play();
-
   if(p && p.catch) {
-
     p.catch(function() {
-
-      if(v.failed) return;
-
-      // Fallback: muted autoplay
+      // Autoplay with sound blocked: play muted and offer a sound button
       v.muted = true;
-
       var q = v.play();
-
-      if(q && q.catch) {
-        q.catch(function() {});
-      }
-
+      if(q && q.catch) q.catch(function() {});
       $("um").hidden = false;
-
     });
-
   }
-
 }
-
-// =======================================
-// MOVE TO VIDEO
-// =======================================
 
 function goTo(j) {
-
   if(j < 0 || j >= cards.length) return;
-
-  if(vids[j].failed) return;
-
-  rail.scrollTo({
-    left: cards[j].offsetLeft,
-    behavior: "smooth"
-  });
-
+  rail.scrollTo({left: cards[j].offsetLeft, behavior:"smooth"});
 }
 
-// =======================================
-// NEXT AVAILABLE VIDEO
-// =======================================
-
+// When a video ends: next video, or the next slide after the final one
 function next(i) {
-
-  var j = findAvailable(i + 1, 1);
-
-  if(j !== -1) {
-
-    goTo(j);
-
-  } else {
-
-    // Final wish finished: move to the next birthday section
-    auto = false;
-
-    $("s6").scrollIntoView({
-      behavior: "smooth",
-      block: "start"
-    });
-
-  }
-
+  if(i + 1 < cards.length) goTo(i + 1);
+  else goAfter();
 }
-// =======================================
-// VIDEO SECTION VISIBILITY
-// =======================================
-function vidSection(on) {
 
-  inview = on;
-
-  if(on) {
-
-    auto = true;
-
-    // Find the first available video, starting from current position
-    var first = findAvailable(cur, 1);
-
-    if(first !== -1) {
-
-      cur = first;
-      goTo(first);
-      play(first);
-
+// Plays whichever video slide is showing (only while the video section is on screen)
+var cio = new IntersectionObserver(function(es) {
+  es.forEach(function(e) {
+    var i = cards.indexOf(e.target);
+    if(i === -1) return;
+    if(e.isIntersecting) {
+      cur = i;
+      if(inview) play(i);
     } else {
-
-      // No available videos: move to the next section
-      $("s6").scrollIntoView({
-        behavior: "smooth"
-      });
-
-    }
-
-  } else {
-
-    vids.forEach(function(v, i) {
       pauseV(i);
-    });
+    }
+  });
+}, {root: rail, threshold: 0.6});
 
-    $("um").hidden = true;
-
-  }
-
+function addVideo(v, k) {
+  var i = cards.length;
+  var c = document.createElement("div");
+  c.className = "slot";
+  var cap = document.createElement("div");
+  cap.className = "cap";
+  cap.textContent = NAMES[k-1] ? "From " + NAMES[k-1] : "";
+  v.preload = i === 0 ? "auto" : "metadata";
+  v.onended = function() { if(inview) next(i); };
+  v.onerror = function() { if(inview && cur === i) next(i); };
+  c.appendChild(v);
+  c.appendChild(cap);
+  rail.appendChild(c);
+  cards.push(c);
+  vids.push(v);
+  cio.observe(c);
+  updateUI();
+  // The first video was found while the person is already on this slide
+  if(i === 0 && inview) { cur = 0; play(0); }
 }
 
-// =======================================
-// SOUND BUTTON
-// =======================================
+function finishProbe() {
+  probing = false;
+  if(vids.length === 0) {
+    rail.innerHTML = '<div class="slot"><div style="padding:24px;font-size:1.3rem">🎥 Birthday wishes coming soon!</div></div>';
+    if(inview) setTimeout(goAfter, 1500);   // nothing to play, so move on
+  }
+  updateUI();
+}
+
+// Looks for video 1, 2, 3 ... Missing numbers are skipped, so if video 1 is
+// missing the first video found is played. Stops after MAX_GAP misses in a row.
+function probe(k, miss) {
+  if(miss >= MAX_GAP) { finishProbe(); return; }
+  var v = document.createElement("video");
+  v.controls = true;
+  v.playsInline = true;
+  v.preload = "metadata";
+  var done = false;
+  function ok()  { if(done) return; done = true; addVideo(v, k); probe(k + 1, 0); }
+  function bad() { if(done) return; done = true; v.removeAttribute("src"); probe(k + 1, miss + 1); }
+  v.addEventListener("loadedmetadata", ok);
+  v.addEventListener("error", bad);
+  setTimeout(bad, 20000);   // a file that never answers counts as missing
+  v.src = encodeURI(VIDEO_PREFIX + k + VIDEO_EXT);
+}
+
+function vidSection(on) {
+  inview = on;
+  if(on) {
+    if(vids.length) { goTo(cur); play(cur); }
+    else if(!probing) { setTimeout(goAfter, 1500); }
+    // otherwise still searching: the first video starts as soon as it is found
+  } else {
+    vids.forEach(function(v, i) { pauseV(i); });
+    $("um").hidden = true;
+  }
+}
 
 $("um").onclick = function() {
-
-  vids.forEach(function(v) {
-    v.muted = false;
-  });
-
+  vids.forEach(function(v) { v.muted = false; });
   $("um").hidden = true;
-
 };
 
-// =======================================
-// VIDEO SLIDE OBSERVER
-// =======================================
-
-var cio = new IntersectionObserver(function(es) {
-
-  es.forEach(function(e) {
-
-    var i = cards.indexOf(e.target);
-
-    if(i === -1) return;
-
-    if(e.isIntersecting) {
-
-      cur = i;
-
-      if(inview && !vids[i].failed) {
-
-        auto = true;
-        play(i);
-
-      }
-
-    } else {
-
-      pauseV(i);
-
-    }
-
-  });
-
-}, {
-  root: rail,
-  threshold: 0.6
-});
-
-cards.forEach(function(c) {
-  cio.observe(c);
-});
-
-// =======================================
-// MANUAL VIDEO NAVIGATION
-// =======================================
-
-// Previous available video
-$("pv").onclick = function() {
-
-  var j = findAvailable(cur - 1, -1);
-
-  if(j !== -1) {
-    goTo(j);
-  }
-
-};
-
-// Next available video
-$("nx").onclick = function() {
-
-  var j = findAvailable(cur + 1, 1);
-
-  if(j !== -1) {
-    goTo(j);
-  } else {
-    $("s6").scrollIntoView({
-      behavior: "smooth"
-    });
-  }
-
-};
-
-// =======================================
-// KEYBOARD NAVIGATION
-// =======================================
+$("pv").onclick = function() { if(cur > 0) goTo(cur - 1); };
+$("nx").onclick = function() { if(cur < cards.length - 1) goTo(cur + 1); else goAfter(); };
 
 document.addEventListener("keydown", function(e) {
-
   if(!inview) return;
-
-  if(e.key === "ArrowRight") {
-    $("nx").click();
-  }
-
-  if(e.key === "ArrowLeft") {
-    $("pv").click();
-  }
-
+  if(e.key === "ArrowRight") $("nx").click();
+  if(e.key === "ArrowLeft") $("pv").click();
 });
+
+updateUI();
+probe(1, 0);
