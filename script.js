@@ -291,7 +291,9 @@ function findAvailable(start, direction) {
 
   while(j >= 0 && j < vids.length) {
 
-    if(vids[j] && !vids[j].failed) {
+    var v = vids[j];
+
+    if(v && !v.failed) {
       return j;
     }
 
@@ -299,8 +301,8 @@ function findAvailable(start, direction) {
   }
 
   return -1;
-}
 
+}
 // Create all video slides dynamically
 VIDEOS.forEach(function(f, i) {
 
@@ -328,47 +330,24 @@ VIDEOS.forEach(function(f, i) {
 
   // Handle unavailable videos
   v.onerror = function() {
-
     v.failed = true;
     v.style.display = "none";
-
+    
     c.insertAdjacentHTML(
       "beforeend",
       "<div>🎥 Wish #" + (i + 1) + " coming soon</div>"
     );
-
-    if(auto && inview && cur === i) {
+    // If this was the current video, skip to the next available one
+    if(inview && cur === i) {
       next(i);
     }
-
   };
-
-  v.onplay = function() {
-    auto = true;
-  };
-
-  v.onpause = function() {
-
-    if(v.sys) {
-      v.sys = false;
-      return;
-    }
-
-    if(!v.ended) {
-      auto = false;
-    }
-
-  };
-
   // Automatically play the next available video
   v.onended = function() {
-
-    if(auto && inview) {
+    if(inview) {
       next(i);
     }
-
   };
-
 });
 
 // Handle an empty video list
@@ -473,7 +452,6 @@ function next(i) {
 // =======================================
 // VIDEO SECTION VISIBILITY
 // =======================================
-
 function vidSection(on) {
 
   inview = on;
@@ -482,6 +460,7 @@ function vidSection(on) {
 
     auto = true;
 
+    // Find the first available video, starting from current position
     var first = findAvailable(cur, 1);
 
     if(first !== -1) {
@@ -489,6 +468,13 @@ function vidSection(on) {
       cur = first;
       goTo(first);
       play(first);
+
+    } else {
+
+      // No available videos: move to the next section
+      $("s6").scrollIntoView({
+        behavior: "smooth"
+      });
 
     }
 
