@@ -128,21 +128,25 @@ function hero(on) {
 // Declared before IntersectionObserver
 // =======================================
 
-var VIDEOS = [];
 
-for(k=1;k<=9;k++) {
-  VIDEOS.push("videos/Bday Video"+k+".mp4");
+function next(i) {
+
+  var j = findAvailable(i + 1, 1);
+
+  if(j !== -1) {
+
+    goTo(j);
+
+  } else {
+
+    // Final video finished: move to birthday finale
+    $("s6").scrollIntoView({
+      behavior: "smooth"
+    });
+
+  }
+
 }
-
-var NAMES = [];
-
-var rail = $("rail");
-var cards = [];
-var vids = [];
-
-var auto = false;
-var inview = false;
-var cur = 0;
 
 // =======================================
 // MAIN SECTION OBSERVER
@@ -455,15 +459,17 @@ function next(i) {
 
   } else {
 
-    // All videos finished
+    // Final wish finished: move to the next birthday section
+    auto = false;
+
     $("s6").scrollIntoView({
-      behavior: "smooth"
+      behavior: "smooth",
+      block: "start"
     });
 
   }
 
 }
-
 // =======================================
 // VIDEO SECTION VISIBILITY
 // =======================================
