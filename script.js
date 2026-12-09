@@ -267,11 +267,38 @@ $("send").onclick = function() {
 
 };
 
+
 // =======================================
-// VIDEO WISHES - 9 VIDEOS
+// VIDEO WISHES - DYNAMIC VIDEO COUNT
 // =======================================
 
-VIDEOS.forEach(function(f,i) {
+var cards = [];
+var vids = [];
+var cur = 0;
+var auto = false;
+var inview = false;
+
+var rail = $("rail");
+
+// Find next available video in either direction
+function findAvailable(start, direction) {
+
+  var j = start;
+
+  while(j >= 0 && j < vids.length) {
+
+    if(vids[j] && !vids[j].failed) {
+      return j;
+    }
+
+    j += direction;
+  }
+
+  return -1;
+}
+
+// Create all video slides dynamically
+VIDEOS.forEach(function(f, i) {
 
   var c = document.createElement("div");
   c.className = "slot";
@@ -280,12 +307,12 @@ VIDEOS.forEach(function(f,i) {
 
   v.controls = true;
   v.playsInline = true;
-  v.preload = i===0 ? "auto" : "metadata";
+  v.preload = i === 0 ? "auto" : "metadata";
   v.src = encodeURI(f);
 
   var cap = document.createElement("div");
   cap.className = "cap";
-  cap.textContent = NAMES[i] ? "From "+NAMES[i] : "";
+  cap.textContent = NAMES[i] ? "From " + NAMES[i] : "";
 
   c.appendChild(v);
   c.appendChild(cap);
@@ -303,10 +330,10 @@ VIDEOS.forEach(function(f,i) {
 
     c.insertAdjacentHTML(
       "beforeend",
-      "<div>🎥 Wish #"+(i+1)+" coming soon</div>"
+      "<div>🎥 Wish #" + (i + 1) + " coming soon</div>"
     );
 
-    if(auto && inview && cur===i) {
+    if(auto && inview && cur === i) {
       next(i);
     }
 
@@ -329,7 +356,7 @@ VIDEOS.forEach(function(f,i) {
 
   };
 
-  // Automatically play the next video
+  // Automatically play the next available video
   v.onended = function() {
 
     if(auto && inview) {
@@ -340,19 +367,32 @@ VIDEOS.forEach(function(f,i) {
 
 });
 
-// Pause video
+// Handle an empty video list
+if(vids.length === 0) {
+
+  rail.textContent = "🎥 Birthday wishes coming soon!";
+
+}
+
+// =======================================
+// PAUSE VIDEO
+// =======================================
+
 function pauseV(i) {
 
   var v = vids[i];
 
-  if(!v.paused) {
+  if(v && !v.paused) {
     v.sys = true;
     v.pause();
   }
 
 }
 
-// Play video
+// =======================================
+// PLAY VIDEO
+// =======================================
+
 function play(i) {
 
   var v = vids[i];
@@ -384,36 +424,40 @@ function play(i) {
 
 }
 
-// Move to a video
+// =======================================
+// MOVE TO VIDEO
+// =======================================
+
 function goTo(j) {
 
-  if(!cards[j]) return;
+  if(j < 0 || j >= cards.length) return;
+
+  if(vids[j].failed) return;
 
   rail.scrollTo({
-    left:cards[j].offsetLeft,
-    behavior:"smooth"
+    left: cards[j].offsetLeft,
+    behavior: "smooth"
   });
 
 }
 
-// Play next available video
+// =======================================
+// NEXT AVAILABLE VIDEO
+// =======================================
+
 function next(i) {
 
-  var j = i+1;
+  var j = findAvailable(i + 1, 1);
 
-  while(j<vids.length && vids[j].failed) {
-    j++;
-  }
-
-  if(j<vids.length) {
+  if(j !== -1) {
 
     goTo(j);
 
   } else {
 
-    // All videos finished: final birthday screen
+    // All videos finished
     $("s6").scrollIntoView({
-      behavior:"smooth"
+      behavior: "smooth"
     });
 
   }
@@ -430,24 +474,21 @@ function vidSection(on) {
 
   if(on) {
 
-    // Start videos only after s5 becomes visible
     auto = true;
 
-    var first = cur;
+    var first = findAvailable(cur, 1);
 
-    while(first<vids.length && vids[first].failed) {
-      first++;
-    }
+    if(first !== -1) {
 
-    if(first<vids.length) {
       cur = first;
-      play(cur);
+      goTo(first);
+      play(first);
+
     }
 
   } else {
 
-    // Pause videos when leaving s5
-    vids.forEach(function(v,i) {
+    vids.forEach(function(v, i) {
       pauseV(i);
     });
 
@@ -457,7 +498,10 @@ function vidSection(on) {
 
 }
 
-// Sound button
+// =======================================
+// SOUND BUTTON
+// =======================================
+
 $("um").onclick = function() {
 
   vids.forEach(function(v) {
@@ -478,11 +522,13 @@ var cio = new IntersectionObserver(function(es) {
 
     var i = cards.indexOf(e.target);
 
+    if(i === -1) return;
+
     if(e.isIntersecting) {
 
       cur = i;
 
-      if(inview) {
+      if(inview && !vids[i].failed) {
 
         auto = true;
         play(i);
@@ -497,7 +543,10 @@ var cio = new IntersectionObserver(function(es) {
 
   });
 
-},{root:rail,threshold:.6});
+}, {
+  root: rail,
+  threshold: 0.6
+});
 
 cards.forEach(function(c) {
   cio.observe(c);
@@ -507,31 +556,46 @@ cards.forEach(function(c) {
 // MANUAL VIDEO NAVIGATION
 // =======================================
 
-// Previous video
+// Previous available video
 $("pv").onclick = function() {
 
-  goTo(Math.max(0,cur-1));
+  var j = findAvailable(cur - 1, -1);
+
+  if(j !== -1) {
+    goTo(j);
+  }
 
 };
 
-// Next video
+// Next available video
 $("nx").onclick = function() {
 
-  goTo(Math.min(vids.length-1,cur+1));
+  var j = findAvailable(cur + 1, 1);
+
+  if(j !== -1) {
+    goTo(j);
+  } else {
+    $("s6").scrollIntoView({
+      behavior: "smooth"
+    });
+  }
 
 };
 
-// Keyboard navigation
-document.addEventListener("keydown",function(e) {
+// =======================================
+// KEYBOARD NAVIGATION
+// =======================================
+
+document.addEventListener("keydown", function(e) {
 
   if(!inview) return;
 
-  if(e.key==="ArrowRight") {
-    goTo(Math.min(vids.length-1,cur+1));
+  if(e.key === "ArrowRight") {
+    $("nx").click();
   }
 
-  if(e.key==="ArrowLeft") {
-    goTo(Math.max(0,cur-1));
+  if(e.key === "ArrowLeft") {
+    $("pv").click();
   }
 
 });
