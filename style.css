@@ -87,3 +87,6 @@ button{background:var(--gold);color:#2b1055;border:0;border-radius:999px;padding
 #s5 .note{position:absolute;bottom:72px;left:0;right:0;z-index:5;text-align:center;font-size:.95rem;color:#fff;text-shadow:0 2px 8px #000;pointer-events:none;animation:nudge 1.6s ease-in-out infinite alternate}
 @keyframes nudge{from{transform:translateX(8px);opacity:.6}to{transform:translateX(-8px);opacity:1}}
 @media (hover:none){#s5 .arr{display:none}}
+.download-video {
+  display: none !important;
+}
