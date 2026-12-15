@@ -550,38 +550,6 @@ function addVideo(v, k) {
   c.appendChild(v);
   c.appendChild(cap);
 
-
-  // =======================================
-  // DOWNLOAD BUTTON
-  // =======================================
-
-  var downloadBtn = document.createElement("button");
-
-  downloadBtn.className = "download-video";
-  downloadBtn.type = "button";
-  downloadBtn.textContent = "⬇ Download Video";
-
-  downloadBtn.onclick = function() {
-    var videoURL = v.currentSrc || v.src;
-
-    if(!videoURL) {
-      alert("Video is not available!");
-      return;
-    }
-
-    var link = document.createElement("a");
-
-    link.href = videoURL;
-    link.download = "Birthday-Wish-" + k + ".mp4";
-
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  c.appendChild(downloadBtn);
-
-
   // Add card to slider
   rail.appendChild(c);
 
