@@ -501,11 +501,6 @@ function vidSection(on) {
   }
 }
 
-$("um").onclick = function() {
-  vids.forEach(function(v) { v.muted = false; });
-  $("um").hidden = true;
-};
-
 $("pv").onclick = function() { if(cur > 0) goTo(cur - 1); };
 $("nx").onclick = function() { if(cur < cards.length - 1) goTo(cur + 1); else goAfter(); };
 
