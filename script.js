@@ -1,4 +1,3 @@
-
 // ---- Edit these ----
 var NAME = "Rupesh Kumar Srigadha";
 var EMAIL = "sjsusmi@gmail.com";
@@ -140,8 +139,7 @@ var io = new IntersectionObserver(function(es) {
 
       if(i===0) hero(true);
 
-      // s5 is the video section.
-      // Its index is 5 because s4a was added.
+      // s5 is the video section
       if(e.target.id==="s5") {
         vidSection(true);
       }
@@ -175,13 +173,131 @@ m.addEventListener("scroll",function() {
     (total > 0 ? m.scrollTop/total*100 : 0)+"%";
 });
 
-// Next button
-$("next").onclick = function() {
-  $("s4").scrollIntoView({behavior:"smooth"});
-};
-
 // Minimum selectable date
 $("date").min = new Date().toISOString().split("T")[0];
+
+// =======================================
+// STICKERS AND REMINDERS
+// =======================================
+
+var STICKERS = {
+  please: "assets/sticker-please.jpg",   // shown when he skips
+  thumbs: "assets/sticker-thumbs.jpg"    // shown when he responds
+};
+var stickerTimer;
+
+Object.keys(STICKERS).forEach(function(k) {
+  new Image().src = STICKERS[k];
+});
+
+function sticker(kind) {
+  var s = $("sticker");
+  s.src = STICKERS[kind];
+  s.classList.remove("show");
+  void s.offsetWidth;
+  s.classList.add("show");
+  clearTimeout(stickerTimer);
+  stickerTimer = setTimeout(function() {
+    s.classList.remove("show");
+  },1700);
+}
+
+var remindTimer;
+
+function remind(text) {
+  sticker("please");
+  var r = $("remind");
+  r.textContent = text;
+  r.classList.add("show");
+  clearTimeout(remindTimer);
+  remindTimer = setTimeout(function() {
+    r.classList.remove("show");
+  },3800);
+}
+
+function flag(el) {
+  el.classList.remove("need");
+  void el.offsetWidth;
+  el.classList.add("need");
+}
+
+["wish","date","time"].forEach(function(id) {
+  $(id).addEventListener("input",function() {
+    $(id).classList.remove("need");
+  });
+});
+
+// =======================================
+// REQUIRED SLIDES: wish (slide 3) and date + time (slide 4)
+// =======================================
+
+var wishSent = false;     // becomes true when the email is sent
+var MAX_NUDGES = 2;       // times he is brought back to each slide
+var nudges = {s3:0, s4:0};
+
+// If he scrolls past an unfinished slide, bring him back with a reminder
+function checkGates() {
+
+  var gates = [
+    {
+      id: "s3",
+      done: function() { return $("wish").value.trim() !== ""; },
+      text: function() { return "Kindly fill in your wish before moving on 🥺🙏"; }
+    },
+    {
+      id: "s4",
+      done: function() { return wishSent; },
+      text: function() {
+        return ($("date").value && $("time").value)
+          ? "Please press “Send my wish” so I receive it 🥺💌"
+          : "Kindly choose a date and a time 🥺🙏";
+      }
+    }
+  ];
+
+  for(var n=0;n<gates.length;n++) {
+
+    var g = gates[n];
+    var sec = $(g.id);
+    var pastIt = m.scrollTop > sec.offsetTop + sec.offsetHeight/2;
+
+    if(pastIt && !g.done() && nudges[g.id] < MAX_NUDGES) {
+      nudges[g.id]++;
+      sec.scrollIntoView({behavior:"smooth"});
+      remind(g.text());
+      if(g.id === "s3") flag($("wish"));
+      return;
+    }
+
+  }
+
+}
+
+var gateTimer;
+
+m.addEventListener("scroll",function() {
+  clearTimeout(gateTimer);
+  gateTimer = setTimeout(checkGates,450);   // runs once scrolling has stopped
+});
+
+// Next button (slide 3)
+$("next").onclick = function() {
+
+  if(!$("wish").value.trim()) {
+    flag($("wish"));
+    sticker("please");
+    $("msg3").textContent = "Kindly fill in your wish 🥺🙏";
+    return;
+  }
+
+  $("msg3").textContent = "";
+  sticker("thumbs");
+
+  setTimeout(function() {
+    $("s4").scrollIntoView({behavior:"smooth"});
+  },1300);
+
+};
 
 // =======================================
 // EMAILJS - SEND BIRTHDAY WISH
@@ -193,11 +309,18 @@ $("send").onclick = function() {
   var d = $("date").value;
   var t = $("time").value;
 
-  if(!w || !d || !t) {
+  if(!w) {
+    $("s3").scrollIntoView({behavior:"smooth"});
+    flag($("wish"));
+    remind("Your wish is empty. Kindly write it first 🥺🙏");
+    return;
+  }
 
-    $("msg").textContent =
-      "Please add your wish, a date and a time first.";
-
+  if(!d || !t) {
+    if(!d) flag($("date"));
+    if(!t) flag($("time"));
+    sticker("please");
+    $("msg").textContent = "Kindly choose both a date and a time 🥺🙏";
     return;
   }
 
@@ -218,10 +341,13 @@ $("send").onclick = function() {
 
   .then(function() {
 
+    wishSent = true;
+    sticker("thumbs");
+
     $("msg").textContent =
       "Your wish has been sent successfully 💌";
 
-    // Scroll to the NEW surprise message section
+    // Scroll to the surprise message section
     setTimeout(function() {
 
       $("s4a").scrollIntoView({
@@ -265,7 +391,7 @@ function goAfter() {
   if(after) after.scrollIntoView({behavior:"smooth"});
 }
 
-// Show arrows and the "slide left" note only when there is more than one video
+// Show arrows and the "slide" note only when there is more than one video
 function updateUI() {
   var many = vids.length > 1;
   ["pv","nx"].forEach(function(id) { $(id).style.display = many ? "" : "none"; });
@@ -284,11 +410,10 @@ function play(i) {
   var p = v.play();
   if(p && p.catch) {
     p.catch(function() {
-      // Autoplay with sound blocked: play muted and offer a sound button
+      // Sound autoplay blocked: play muted (he can unmute with the player's speaker icon)
       v.muted = true;
       var q = v.play();
       if(q && q.catch) q.catch(function() {});
-      $("um").hidden = false;
     });
   }
 }

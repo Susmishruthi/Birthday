@@ -28,7 +28,7 @@
 <main id="m">
 <section id="s1">
   <img class="gif s1gif" src="assets/birthday.gif" alt="" onerror="this.remove()">
-  <div data-a="zoom"><div class="ring"><img src="assets/photo.jpeg" alt="Birthday photo"></div></div>
+  <div data-a="zoom"><div class="ring"><img src="assets/photo.jpg" alt="Birthday photo"></div></div>
   <h1><span class="t" data-split="Happy Birthday,"></span><br><span class="name t" data-split="" id="n1"></span></h1>
   <div class="stage"><div class="cat" id="cat">
     <img src="assets/cat.png" alt="Cat with a bouquet">
@@ -47,6 +47,7 @@
   <p class="box" data-a="zoom" style="--d:.2s">Today is your day, and today the universe is listening. Your wish can be big or small: a dream you’ve carried for years, a trip, a gift, a quiet evening or a wild adventure. Nothing is too much to ask. Tell me honestly what your heart wants most, and I’ll do everything I can to make it come true.</p>
   <textarea id="wish" data-a="up" style="--d:.4s" placeholder="Type your wish here…"></textarea>
   <button id="next" data-a="up" style="--d:.5s">That’s my wish ✨</button>
+  <div id="msg3" role="status"></div>
 </section>
 
 <section id="s4">
@@ -57,19 +58,17 @@
   <div id="msg" role="status"></div>
 </section>
 
+<!-- Placeholder text: keep your own s4a content if you already have one -->
 <section id="s4a">
-  <h1 data-a="zoom">
-    Scroll down for many more surprising wishes!
-    Note : Slide left for many more surprising wishes after scrolling down
-  </h1>
+  <h2 data-a="zoom">Your wish is on its way 💌</h2>
+  <p data-a="up" style="--d:.3s">Thank you for telling me. I’ve got it, and I promise to make it happen. Now, here are some wishes from the people who love you…</p>
 </section>
 
 <section id="s5" style="padding:0;gap:0">
   <div class="rail" id="rail" data-a="up" style="--d:.4s"></div>
   <button class="arr" id="pv" aria-label="Previous video">‹</button>
   <button class="arr" id="nx" aria-label="Next video">›</button>
-  <div class="note">Slide for the next wish</div>
-  <button id="um" hidden>🔊 Tap for sound</button>
+  <div class="note">← Slide left for the next wish</div>
 </section>
 
 <section id="s6">
@@ -79,14 +78,13 @@
 </section>
 </main>
 
+<div id="remind" role="alert"></div>
+<img id="sticker" alt="">
+
+<!-- EmailJS. If your current index.html already has these two lines with your real key, keep yours. -->
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-<script>
-  (function () {
-    emailjs.init({
-      publicKey: "lrInk6HwyUW86BdeK",
-    });
-  })();
-</script>
+<script>emailjs.init({publicKey: "lrInk6HwyUW86BdeK"});</script>
+
 <script src="script.js"></script>
 </body>
 </html>
