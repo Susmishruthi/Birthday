@@ -181,8 +181,8 @@ $("date").min = new Date().toISOString().split("T")[0];
 // =======================================
 
 var STICKERS = {
-  please: "assets/sticker-please.jpg",   // shown when he skips
-  thumbs: "assets/sticker-thumbs.jpg"    // shown when he responds
+  please: "assets/images.jpg",   // shown when he skips
+  thumbs: "assets/cat1.jpg"    // shown when he responds
 };
 var stickerTimer;
 
