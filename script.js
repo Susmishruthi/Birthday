@@ -498,7 +498,6 @@ function vidSection(on) {
     // otherwise still searching: the first video starts as soon as it is found
   } else {
     vids.forEach(function(v, i) { pauseV(i); });
-    $("um").hidden = true;
   }
 }
 
