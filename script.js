@@ -418,44 +418,59 @@ $("send").onclick = function() {
 };
 
 
+
 // =======================================
 // VIDEO WISHES: any number of videos
-// Files: videos/Bday Video1.mp4, Bday Video2.mp4, ... (no limit)
+// Files: videos/Bday Video1.mp4, Bday Video2.mp4, ...
 // =======================================
+
 var VIDEO_PREFIX = "videos/Bday Video";
 var VIDEO_EXT = ".mp4";
-var MAX_GAP = 3;   // stop looking after this many missing numbers in a row
-var NAMES = [];    // optional: ["Anil","Priya"] shows "From ..." on video 1, 2, ...
+var MAX_GAP = 3;   // Stop looking after this many missing numbers
+var NAMES = [];    // Optional: ["Anil", "Priya"]
 
 var rail = $("rail");
 var cards = [], vids = [];
 var cur = 0, inview = false, probing = true;
-var after = $("s5").nextElementSibling;   // the slide that comes after the videos
+var after = $("s5").nextElementSibling;
 
+
+// Move to the next section
 function goAfter() {
   if(after) after.scrollIntoView({behavior:"smooth"});
 }
 
-// Show arrows and the "slide" note only when there is more than one video
+
+// Show arrows only when there is more than one video
 function updateUI() {
   var many = vids.length > 1;
-  ["pv","nx"].forEach(function(id) { $(id).style.display = many ? "" : "none"; });
+
+  ["pv","nx"].forEach(function(id) {
+    $(id).style.display = many ? "" : "none";
+  });
+
   var n = document.querySelector("#s5 .note");
   if(n) n.style.display = many ? "" : "none";
 }
 
+
+// Pause a video
 function pauseV(i) {
   var v = vids[i];
   if(v && !v.paused) v.pause();
 }
 
+
+// Play a video
 function play(i) {
   var v = vids[i];
   if(!v) return;
+
   var p = v.play();
+
   if(p && p.catch) {
     p.catch(function() {
-      // Sound autoplay blocked: play muted (he can unmute with the player's speaker icon)
+      // If autoplay with sound is blocked, try muted playback
       v.muted = true;
       var q = v.play();
       if(q && q.catch) q.catch(function() {});
@@ -463,22 +478,35 @@ function play(i) {
   }
 }
 
+
+// Navigate to a particular video
 function goTo(j) {
   if(j < 0 || j >= cards.length) return;
-  rail.scrollTo({left: cards[j].offsetLeft, behavior:"smooth"});
+
+  rail.scrollTo({
+    left: cards[j].offsetLeft,
+    behavior:"smooth"
+  });
 }
 
-// When a video ends: next video, or the next slide after the final one
+
+// When a video ends, play the next one
 function next(i) {
-  if(i + 1 < cards.length) goTo(i + 1);
-  else goAfter();
+  if(i + 1 < cards.length) {
+    goTo(i + 1);
+  } else {
+    goAfter();
+  }
 }
 
-// Plays whichever video slide is showing (only while the video section is on screen)
+
+// Observe which video is visible
 var cio = new IntersectionObserver(function(es) {
   es.forEach(function(e) {
     var i = cards.indexOf(e.target);
+
     if(i === -1) return;
+
     if(e.isIntersecting) {
       cur = i;
       if(inview) play(i);
@@ -486,74 +514,210 @@ var cio = new IntersectionObserver(function(es) {
       pauseV(i);
     }
   });
-}, {root: rail, threshold: 0.6});
+}, {
+  root: rail,
+  threshold: 0.6
+});
+
+
+// =======================================
+// ADD VIDEO + DOWNLOAD BUTTON
+// =======================================
 
 function addVideo(v, k) {
   var i = cards.length;
+
   var c = document.createElement("div");
   c.className = "slot";
+
+  // Video caption
   var cap = document.createElement("div");
   cap.className = "cap";
   cap.textContent = NAMES[k-1] ? "From " + NAMES[k-1] : "";
+
+  // Video settings
   v.preload = i === 0 ? "auto" : "metadata";
-  v.onended = function() { if(inview) next(i); };
-  v.onerror = function() { if(inview && cur === i) next(i); };
+
+  v.onended = function() {
+    if(inview) next(i);
+  };
+
+  v.onerror = function() {
+    if(inview && cur === i) next(i);
+  };
+
+  // Add video and caption
   c.appendChild(v);
   c.appendChild(cap);
+
+
+  // =======================================
+  // DOWNLOAD BUTTON
+  // =======================================
+
+  var downloadBtn = document.createElement("button");
+
+  downloadBtn.className = "download-video";
+  downloadBtn.type = "button";
+  downloadBtn.textContent = "⬇ Download Video";
+
+  downloadBtn.onclick = function() {
+    var videoURL = v.currentSrc || v.src;
+
+    if(!videoURL) {
+      alert("Video is not available!");
+      return;
+    }
+
+    var link = document.createElement("a");
+
+    link.href = videoURL;
+    link.download = "Birthday-Wish-" + k + ".mp4";
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  c.appendChild(downloadBtn);
+
+
+  // Add card to slider
   rail.appendChild(c);
+
   cards.push(c);
   vids.push(v);
+
   cio.observe(c);
+
   updateUI();
-  // The first video was found while the person is already on this slide
-  if(i === 0 && inview) { cur = 0; play(0); }
+
+  // Play the first video if section is already visible
+  if(i === 0 && inview) {
+    cur = 0;
+    play(0);
+  }
 }
+
+
+// =======================================
+// FINISH SEARCHING FOR VIDEOS
+// =======================================
 
 function finishProbe() {
   probing = false;
+
   if(vids.length === 0) {
-    rail.innerHTML = '<div class="slot"><div style="padding:24px;font-size:1.3rem">🎥 Birthday wishes coming soon!</div></div>';
-    if(inview) setTimeout(goAfter, 1500);   // nothing to play, so move on
+    rail.innerHTML =
+      '<div class="slot"><div style="padding:24px;font-size:1.3rem">🎥 Birthday wishes coming soon!</div></div>';
+
+    if(inview) setTimeout(goAfter, 1500);
   }
+
   updateUI();
 }
 
-// Looks for video 1, 2, 3 ... Missing numbers are skipped, so if video 1 is
-// missing the first video found is played. Stops after MAX_GAP misses in a row.
+
+// =======================================
+// AUTOMATICALLY FIND VIDEO FILES
+// =======================================
+
 function probe(k, miss) {
-  if(miss >= MAX_GAP) { finishProbe(); return; }
+
+  if(miss >= MAX_GAP) {
+    finishProbe();
+    return;
+  }
+
   var v = document.createElement("video");
+
   v.controls = true;
   v.playsInline = true;
   v.preload = "metadata";
+
   var done = false;
-  function ok()  { if(done) return; done = true; addVideo(v, k); probe(k + 1, 0); }
-  function bad() { if(done) return; done = true; v.removeAttribute("src"); probe(k + 1, miss + 1); }
+
+  function ok() {
+    if(done) return;
+    done = true;
+
+    addVideo(v, k);
+    probe(k + 1, 0);
+  }
+
+  function bad() {
+    if(done) return;
+    done = true;
+
+    v.removeAttribute("src");
+    v.load();
+
+    probe(k + 1, miss + 1);
+  }
+
   v.addEventListener("loadedmetadata", ok);
   v.addEventListener("error", bad);
-  setTimeout(bad, 20000);   // a file that never answers counts as missing
+
+  setTimeout(bad, 20000);
+
   v.src = encodeURI(VIDEO_PREFIX + k + VIDEO_EXT);
 }
 
+
+// =======================================
+// VIDEO SECTION VISIBILITY
+// =======================================
+
 function vidSection(on) {
   inview = on;
+
   if(on) {
-    if(vids.length) { goTo(cur); play(cur); }
-    else if(!probing) { setTimeout(goAfter, 1500); }
-    // otherwise still searching: the first video starts as soon as it is found
+    if(vids.length) {
+      goTo(cur);
+      play(cur);
+    } else if(!probing) {
+      setTimeout(goAfter, 1500);
+    }
   } else {
-    vids.forEach(function(v, i) { pauseV(i); });
+    vids.forEach(function(v, i) {
+      pauseV(i);
+    });
   }
 }
 
-$("pv").onclick = function() { if(cur > 0) goTo(cur - 1); };
-$("nx").onclick = function() { if(cur < cards.length - 1) goTo(cur + 1); else goAfter(); };
+
+// =======================================
+// PREVIOUS / NEXT BUTTONS
+// =======================================
+
+$("pv").onclick = function() {
+  if(cur > 0) goTo(cur - 1);
+};
+
+$("nx").onclick = function() {
+  if(cur < cards.length - 1) {
+    goTo(cur + 1);
+  } else {
+    goAfter();
+  }
+};
+
+
+// =======================================
+// KEYBOARD NAVIGATION
+// =======================================
 
 document.addEventListener("keydown", function(e) {
   if(!inview) return;
+
   if(e.key === "ArrowRight") $("nx").click();
   if(e.key === "ArrowLeft") $("pv").click();
 });
+
+
+// =======================================
+// INITIALIZE
+// =======================================
 
 updateUI();
 probe(1, 0);
