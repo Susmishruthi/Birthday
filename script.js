@@ -182,9 +182,53 @@ $("date").min = new Date().toISOString().split("T")[0];
 
 var STICKERS = {
   please: "assets/images.jpg",   // shown when he skips
-  thumbs: "assets/cat1.jpg"    // shown when he responds
+  thumbs: "assets/cat1.jpg"      // shown when he responds
 };
 var stickerTimer;
+var remindTimer;
+
+// Creates the sticker, reminder and message elements (and their styles) if they are missing,
+// so this works even if index.html or style.css were not updated.
+function ensureUI() {
+
+  if(!document.getElementById("ui-style")) {
+    var st = document.createElement("style");
+    st.id = "ui-style";
+    st.textContent =
+      "#msg3{min-height:1.4em;color:var(--gold)}" +
+      ".need{border-color:#ff6b81!important;box-shadow:0 0 0 3px rgba(255,107,129,.35);animation:shake .4s}" +
+      "@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}" +
+      "#remind{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);z-index:20;max-width:90vw;padding:12px 20px;border-radius:999px;background:#fff;color:#2b1055;font-weight:700;text-align:center;opacity:0;pointer-events:none;transition:.4s}" +
+      "#remind.show{opacity:1;transform:translate(-50%,0)}" +
+      "#sticker{position:fixed;left:50%;top:50%;width:min(62vw,280px);height:auto;transform:translate(-50%,-50%) scale(0);z-index:21;border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.55);background:#fff;opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.2,1.4,.4,1),opacity .3s}" +
+      "#sticker.show{opacity:1;transform:translate(-50%,-50%) scale(1)}";
+    document.head.appendChild(st);
+  }
+
+  if(!$("remind")) {
+    var r = document.createElement("div");
+    r.id = "remind";
+    r.setAttribute("role","alert");
+    document.body.appendChild(r);
+  }
+
+  if(!$("sticker")) {
+    var s = document.createElement("img");
+    s.id = "sticker";
+    s.alt = "";
+    document.body.appendChild(s);
+  }
+
+  if(!$("msg3")) {
+    var mm = document.createElement("div");
+    mm.id = "msg3";
+    mm.setAttribute("role","status");
+    $("next").insertAdjacentElement("afterend", mm);
+  }
+
+}
+
+ensureUI();
 
 Object.keys(STICKERS).forEach(function(k) {
   new Image().src = STICKERS[k];
@@ -192,6 +236,9 @@ Object.keys(STICKERS).forEach(function(k) {
 
 function sticker(kind) {
   var s = $("sticker");
+  s.onerror = function() {
+    console.warn("Sticker image not found:", s.src);
+  };
   s.src = STICKERS[kind];
   s.classList.remove("show");
   void s.offsetWidth;
@@ -201,8 +248,6 @@ function sticker(kind) {
     s.classList.remove("show");
   },1700);
 }
-
-var remindTimer;
 
 function remind(text) {
   sticker("please");
